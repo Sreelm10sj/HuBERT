@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Accent AI Recommender</title>
+    <style>
+        /* --- 1. Base & Fonts --- */
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
+
+        :root {
+            --bg-color: #1a1a2e; /* Dark Blue/Purple */
+            --card-bg: rgba(255, 255, 255, 0.08); /* More transparent glass */
+            --border-color: rgba(255, 255, 255, 0.2);
+            --text-primary: #ffffff;
+            --text-secondary: #adb5bd;
+            --accent-color: #4A90E2; /* Bright Blue */
+            --record-color: #E53935; /* Red */
+            --stop-color: #43A047; /* Green */
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            background: var(--bg-color); /* Solid background color */
+            color: var(--text-primary);
+            padding: 1rem;
+            overflow: hidden; /* Hide overflowing shapes */
+        }
+        
+        /* --- 2. NEW: Animated Background --- */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: linear-gradient(135deg, #2b2d42 0%, #1a1a2e 100%);
+        }
+
+        .animated-bg span {
+            position: absolute;
+            display: block;
+            list-style: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            filter: blur(10px);
+            opacity: 0.5;
+            bottom: -150px; /* Start off-screen */
+            
+            /* Attach the animation */
+            animation: float 25s linear infinite;
+        }
+
+        /* Set different sizes, positions, and animation delays for each shape */
+        .animated-bg span:nth-child(1) { left: 25%; width: 80px; height: 80px; animation-delay: 0s; }
+        .animated-bg span:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; animation-duration: 12s; }
+        .animated-bg span:nth-child(3) { left: 70%; width: 20px; height: 20px; animation-delay: 4s; }
+        .animated-bg span:nth-child(4) { left: 40%; width: 60px; height: 60px; animation-delay: 0s; animation-duration: 18s; }
+        .animated-bg span:nth-child(5) { left: 65%; width: 20px; height: 20px; animation-delay: 0s; }
+        .animated-bg span:nth-child(6) { left: 75%; width: 110px; height: 110px; animation-delay: 3s; filter: blur(15px); }
+        .animated-bg span:nth-child(7) { left: 35%; width: 150px; height: 150px; animation-delay: 7s; filter: blur(20px); }
+        .animated-bg span:nth-child(8) { left: 50%; width: 25px; height: 25px; animation-delay: 15s; animation-duration: 45s; }
+
+        /* The floating animation */
+        @keyframes float {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 0.5;
+            }
+            100% {
+                transform: translateY(-1000px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+
+
+        /* --- 3. Main Container & Cards --- */
+        .container {
+            width: 100%;
+            max-width: 500px;
+            z-index: 1; /* Make sure content is above the animation */
+            position: relative; /* Required for z-index */
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.5rem;
+            
+            /* ENHANCED GLASSY FEEL */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        h1 {
+            font-weight: 700;
+            font-size: 2.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        /* --- 4. Recorder Elements --- */
+        #visualizer {
+            width: 100%;
+            height: 100px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            margin-bottom: 2rem;
+        }
+
+        #recordButton {
+            --size: 80px;
+            width: var(--size);
+            height: var(--size);
+            border-radius: 50%;
+            border: none;
+            background: var(--record-color);
+            color: white;
+            cursor: pointer;
+            font-size: 2.5rem; /* Icon size */
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(229, 57, 53, 0.4);
+            z-index: 2; /* Ensure button is on top */
+        }
+
+        #recordButton:hover {
+            transform: scale(1.05);
+        }
+
+        #recordButton.recording {
+            background: var(--stop-color);
+            box-shadow: 0 0 0 0 rgba(67, 160, 71, 1);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(67, 160, 71, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(67, 160, 71, 0); }
+        }
+
+        #status {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 1.5rem;
+            height: 1.2rem;
+            transition: color 0.3s ease;
+        }
+
+        #status.processing {
+            color: var(--accent-color);
+        }
+
+        #status.error {
+            color: var(--record-color);
+            font-weight: bold;
+        }
+
+        /* --- 5. Results Card --- */
+        #results-card {
+            margin-top: 2rem;
+            text-align: left;
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+        }
+
+        #results-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: all;
+        }
+
+        #results-card h2 {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--accent-color);
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        .result-item {
+            margin-bottom: 1rem;
+        }
+
+        .result-item strong {
+            color: var(--text-secondary);
+            font-weight: 400;
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .result-item span {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="animated-bg">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+    <div class="container">
+        <div class="card" id="recorder-container">
+            <h1>Accent AI</h1>
+            <p class="subtitle">Speak to get a cuisine recommendation!</p>
+            
+            <canvas id="visualizer"></canvas>
+
+            <button id="recordButton">
+                <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M5 3a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0V3z"/>
+                    <path d="M3.5 6.5A.5.5 0 0 1 4 7v1a4 4 0 0 0 8 0V7a.5.5 0 0 1 1 0v1a5 5 0 0 1-4.5 4.975V15h3a.5.5 0 0 1 0 1h-7a.5.5 0 0 1 0-1h3v-2.025A5 5 0 0 1 3 8V7a.5.5 0 0 1 .5-.5z"/>
+                </svg>
+            </button>
+            
+            <p id="status">Press the mic to start recording</p>
+        </div>
+
+        <div class="card" id="results-card">
+            <h2>Your Result</h2>
+            <div class="result-item">
+                <strong>ACCENT DETECTED</strong>
+                <span id="accent-result">...</span>
+            </div>
+            <div class="result-item">
+                <strong>RECOMMENDATION</strong>
+                <span id="food-result">...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. Get DOM Elements ---
+        const recordButton = document.getElementById('recordButton');
+        const statusEl = document.getElementById('status');
+        const resultsCard = document.getElementById('results-card');
+        const accentResultEl = document.getElementById('accent-result');
+        const foodResultEl = document.getElementById('food-result');
+        
+        // Visualizer Elements
+        const canvas = document.getElementById('visualizer');
+        const canvasCtx = canvas.getContext('2d');
+        let audioCtx;
+        let analyser;
+        let drawVisual;
+
+        // --- 2. API Configuration ---
+        // Change this to your deployed API URL
+        const API_URL = 'http://127.0.0.1:8000/predict/'; 
+
+        // --- 3. State Variables ---
+        let isRecording = false;
+        let mediaRecorder;
+        let audioChunks = [];
+
+        // --- 4. Record Button Click Handler ---
+        recordButton.onclick = () => {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        };
+
+        // --- 5. Start Recording Logic ---
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                isRecording = true;
+                
+                // Start Visualizer
+                visualize(stream);
+
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.start();
+
+                audioChunks = []; // Clear old chunks
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = sendAudioToServer;
+
+                // Update UI
+                recordButton.classList.add('recording');
+                statusEl.textContent = 'Recording... Press again to stop.';
+                statusEl.className = 'status';
+                resultsCard.classList.remove('visible');
+
+            } catch (err) {
+                console.error("Error accessing microphone:", err);
+                statusEl.textContent = 'Error: Could not access microphone.';
+                statusEl.className = 'status error';
+            }
+        }
+
+        // --- 6. Stop Recording Logic ---
+        function stopRecording() {
+            if (mediaRecorder) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                // Stop Visualizer
+                if (audioCtx) {
+                    audioCtx.close();
+                }
+                cancelAnimationFrame(drawVisual);
+                clearVisualizer();
+
+                // Update UI
+                recordButton.classList.remove('recording');
+                statusEl.textContent = 'Processing... Please wait.';
+                statusEl.className = 'status processing';
+            }
+        }
+
+        // --- 7. Send Audio to API ---
+        async function sendAudioToServer() {
+            const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+            const formData = new FormData();
+            formData.append('file', audioBlob, 'recording.wav');
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    // Success! Display results
+                    accentResultEl.textContent = `${data.accent} (${data.confidence}%)`;
+                    foodResultEl.textContent = data.recommendation;
+                    resultsCard.classList.add('visible');
+                    statusEl.textContent = 'Press the mic to record again';
+                    statusEl.className = 'status';
+                } else {
+                    // Handle server errors
+                    const errData = await response.json();
+                    statusEl.textContent = `Error: ${errData.error || response.statusText}`;
+                    statusEl.className = 'status error';
+                }
+            } catch (err) {
+                // Handle network errors
+                console.error("Network error:", err);
+                statusEl.textContent = 'Error: Could not connect to API server.';
+                statusEl.className = 'status error';
+            }
+        }
+
+        // --- 8. Audio Visualizer Logic ---
+        function visualize(stream) {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+
+            const source = audioCtx.createMediaStreamSource(stream);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 2048;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            source.connect(analyser);
+
+            const draw = () => {
+                drawVisual = requestAnimationFrame(draw);
+                analyser.getByteTimeDomainData(dataArray);
+
+                canvasCtx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+                canvasCtx.lineWidth = 2;
+                canvasCtx.strokeStyle = 'rgb(74, 144, 226)'; // var(--accent-color)
+                canvasCtx.beginPath();
+
+                const sliceWidth = canvas.width * 1.0 / bufferLength;
+                let x = 0;
+
+                for (let i = 0; i < bufferLength; i++) {
+                    const v = dataArray[i] / 128.0; // 0.0 to 2.0
+                    const y = v * canvas.height / 2;
+
+                    if (i === 0) {
+                        canvasCtx.moveTo(x, y);
+                    } else {
+                        canvasCtx.lineTo(x, y);
+                    }
+                    x += sliceWidth;
+                }
+
+                canvasCtx.lineTo(canvas.width, canvas.height / 2);
+                canvasCtx.stroke();
+            };
+            draw();
+        }
+        
+        function clearVisualizer() {
+            canvasCtx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        // Draw a flat line to start
+        clearVisualizer();
+
+    </script>
+</body>
+</html>
